@@ -84,6 +84,12 @@ const Exam26T3 = () => {
       <Typography variant="body1" component="div" gutterBottom>
         To prepare for the exam, please complete all exercises, old assignments, and the sample quiz.
       </Typography>
+      <Typography variant="body1" component="div" gutterBottom>
+        Watch the exam video:{' '}
+        <a href="https://youtu.be/ndjQ6xXtQ6Q" target="_blank" rel="noreferrer">
+          https://youtu.be/ndjQ6xXtQ6Q
+        </a>
+      </Typography>
     </>
   );
 };
