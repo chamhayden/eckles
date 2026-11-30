@@ -467,6 +467,9 @@ app.post('/api/admin/refresh-cache', needValidZid(async (term, zid) => {
   };
 }));
 
+// Local copies of Airtable attachments (see scripts/download-attachments.js)
+app.use('/attachments', express.static(path.join(__dirname, '../data/content/attachments')));
+
 app.use(express.static(path.join(__dirname, '../../frontend/build')))
 
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, '../../frontend/build/index.html')));

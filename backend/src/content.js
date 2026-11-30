@@ -48,28 +48,50 @@ setInterval(backupRatings, 24 * 60 * 60 * 1000);
 // Also backup immediately on startup
 backupRatings();
 
-const generateContent = async (term) => {
+// Snapshot of each term's raw Airtable content, as { table: { recordId: fields } }.
+// If this file exists the site serves from it and never calls Airtable. Build one from
+// CSV exports with scripts/csv-to-cache.js. NB: pm2 runs with --watch, so writing here
+// restarts the server.
+const CONTENT_DIR = path.join(__dirname, '../data/content');
+const contentFile = (term) => path.join(CONTENT_DIR, `${term}.json`);
+
+const fetchFromAirtable = async (term) => {
   const basename = config.TERMS[term].AIRTABLE_BASE;
   const base = new Airtable({ apiKey: config.TERMS[term].AIRTABLE_API_KEY }).base(basename);
 
   const obj = {};
-  await Promise.all(tables.map(table => {
+  await Promise.all(tables.map(async table => {
     obj[table] = {};
-    return new Promise((resolve, reject) => {
-      base(table)
-        .select({ maxRecords: 1000, view: 'API' })
-        .all()
-        .then(records => {
-          records.forEach(record => {
-            obj[table][record.id] = {};
-            Object.keys(record.fields).forEach(field => {
-              obj[table][record.id][field] = record.get(field);
-            });
-          });
-          resolve();
-        });
+    const records = await base(table).select({ maxRecords: 1000, view: 'API' }).all();
+    records.forEach(record => {
+      obj[table][record.id] = {};
+      Object.keys(record.fields).forEach(field => {
+        obj[table][record.id][field] = record.get(field);
+      });
     });
   }));
+  return obj;
+};
+
+const generateContent = async (term) => {
+  let obj;
+  if (fs.existsSync(contentFile(term))) {
+    obj = JSON.parse(fs.readFileSync(contentFile(term), 'utf8'));
+    tables.forEach(table => { obj[table] = obj[table] || {}; });
+  } else {
+    obj = await fetchFromAirtable(term);
+    // Keep a copy outside the content dir so a restart never loses the only copy, without
+    // switching the site off Airtable. Only write on change: every write is a --watch restart.
+    try {
+      const snapshot = path.join(__dirname, `../data/airtable_snapshot_${term}.json`);
+      const json = JSON.stringify(obj);
+      if (!fs.existsSync(snapshot) || fs.readFileSync(snapshot, 'utf8') !== json) {
+        fs.writeFileSync(snapshot, json);
+      }
+    } catch (err) {
+      console.error('Could not save Airtable snapshot:', err);
+    }
+  }
 
   const objPartial = {};
   Object.keys(joinSchema).forEach(key => {
