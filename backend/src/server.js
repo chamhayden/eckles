@@ -339,6 +339,30 @@ app.post('/api/content/public', async (req, res) => {
   res.json(content.public);
 });
 
+// Terms whose SMS database has no PASSED_HURDLE / PASSED_COURSE fields.
+// Same rules as the SMS formulas in earlier terms.
+const TERMS_DERIVING_PASS_FIELDS = ['26T3'];
+
+const addPassFields = (term, results) => {
+  if (!TERMS_DERIVING_PASS_FIELDS.includes(term)) return;
+
+  const has = (field) => results.some(r => r[0] === field);
+  const mark = (field) => {
+    const row = results.find(r => r[0] === field);
+    return row ? parseFloat(row[1]) : NaN;
+  };
+  // '.' is what SMS shows for a field without a value
+  const add = (field, known, passed) => {
+    if (!has(field)) results.push([field, !known ? '.' : passed ? 'TRUE' : 'FALSE']);
+  };
+
+  if (!has('EXAM') && !has('final')) return; // no such student
+  const exam = mark('EXAM');
+  const final = mark('final');
+  add('PASSED_HURDLE', !isNaN(exam), exam >= 50);
+  add('PASSED_COURSE', !isNaN(exam) && !isNaN(final), exam >= 50 && final >= 50);
+};
+
 app.get('/api/gradesearch', (req, res) => {
   const { eckles_jwt } = req.cookies;
   const { term, searchZid } = req.query;
@@ -426,6 +450,7 @@ app.get('/api/gradesearch', (req, res) => {
   let eachLine = shellresult.trim().split('\n')
   eachLine.sort();
   const results = eachLine.map(splitOnFirstSpace);
+  addPassFields(term, results);
 
   res.json({
     main: results.filter(r => includeMain.includes(r[0])),
