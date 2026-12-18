@@ -403,7 +403,7 @@ app.get('/api/gradesearch', (req, res) => {
     'quiz1',
     'quiz2',
     'quiz3',
-    'exam',
+    'EXAM',
     'final',
     'PASSED_HURDLE',
     'PASSED_COURSE',
