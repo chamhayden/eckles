@@ -403,6 +403,10 @@ app.get('/api/gradesearch', (req, res) => {
     'quiz1',
     'quiz2',
     'quiz3',
+    'exam',
+    'final',
+    'PASSED_HURDLE',
+    'PASSED_COURSE',
   ];
   const includeAss1 = [
     'ass1_q1',
